@@ -1,0 +1,238 @@
+﻿<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Advanced VPN Configuration Using WireGuard — Project</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <header class="site-header">
+        <h1>Advanced VPN Configuration Using WireGuard</h1>
+        <p class="meta">
+            Filip Kochanowski<br>
+            Fundamentals of the Security in Communications
+        </p>
+    </header>
+    <div class="layout">
+        <aside class="side-nav">
+            <nav>
+                <a href="#task" class="nav-link">Task</a>
+                <a href="#intro" class="nav-link">Introduction</a>
+                <a href="#config1to1" class="nav-link">WireGuard configuration 1:1</a>
+                <a href="#confignto1" class="nav-link">WireGuard configuration N:1</a>
+                <a href="#pki" class="nav-link">PKI in WireGuard</a>
+                <a href="#vpns" class="nav-link">VPNs comparison</a>
+                <a href="#state" class="nav-link">State of the Art</a>
+                <a href="#opinion" class="nav-link">Own Opinion & Contribution</a>
+                <a href="#conclusion" class="nav-link">Conclusion</a>
+                <a href="#references" class="nav-link">References</a>
+            </nav>
+        </aside>
+        <main class="main-content">
+
+            <section id="task" class="page card">
+                <h2>Task</h2>
+                <p>
+                    7. Advanced VPN Configuration Using WireGuard<br />
+                    - application description, testbed creation, implementation of some of the most well-known scenarios for VPN – 1:1 and N:1, connection of PKI with VPN.
+                </p>
+            </section>
+
+            <section id="intro" class="page card">
+                <h2>Introduction</h2>
+                <p>
+                    WireGuard is a modern VPN protocol known for its minimal codebase, exceptional performance, and strong cryptographic foundations. In this project, the primary focus is placed on practical configuration and testing of multiple WireGuard deployment scenarios. The goal is to understand how WireGuard behaves in 1:1 and N:1 setups and how it can be integrated with a Public Key Infrastructure (PKI) to enhance identity management and scalability.
+                </p>
+            </section>
+
+            <section id="config1to1" class="page card">
+                <h2>WireGuard configuration 1:1</h2>
+                <h3>VPN 1:1 scenario</h3>
+                <p>
+                    Two Ubuntu Server virtual machines were created in VirtualBox. One machine acts as the WireGuard server, and the other acts as the client. Their configurations are presented below:
+                </p>
+                <h4>WireGuard Server</h4>
+                <p>
+                    First, install WireGuard:
+                </p>
+                <pre class="config-snippet">sudo apt update
+sudo apt install wireguard</pre>
+                <p>
+                    Then generate the key pair:
+                </p>
+                <pre class="config-snippet">wg genkey | tee /etc/wireguard/server_private.key | wg pubkey > /etc/wireguard/server_public.key</pre>
+                <img src="wgskeys.png" alt="Linux console screenshot" class="console-img" />
+                <p>
+                    Server IP addresses:<br />
+                    Real IPv4 – 192.168.56.102<br />
+                    VPN IPv4 – 10.0.0.1
+                </p>
+                <img src="ips.png" alt="Linux console screenshot" class="console-img" />
+                <p>
+                    Server configuration file <code>wg0.conf</code>:
+                </p>
+                <img src="wgs0conf.png" alt="Linux console screenshot" class="console-img" />
+                <p>Start WireGuard and check its status:</p>
+                <pre class="config-snippet">sudo wg-quick up wg0
+sudo wg</pre>
+                <img src="sudowgs.png" alt="Linux console screenshot" class="console-img" />
+
+                <h4>WireGuard Client</h4>
+                <p>Install WireGuard:</p>
+                <pre class="config-snippet">sudo apt update
+sudo apt install wireguard</pre>
+                <p>Generate client keys:</p>
+                <pre class="config-snippet">wg genkey | tee /etc/wireguard/client_private.key | wg pubkey > /etc/wireguard/client_public.key</pre>
+                <img src="wgckeys.png" alt="Linux console screenshot" class="console-img" />
+                <p>
+                    Client IP addresses:<br />
+                    Real IPv4 – 192.168.56.101<br />
+                    VPN IPv4 – 10.0.0.2
+                </p>
+                <img src="ipc.png" alt="Linux console screenshot" class="console-img" />
+                <p>Client configuration file <code>wg0.conf</code>:</p>
+                <img src="wgc0conf.png" alt="Linux console screenshot" class="console-img" />
+                <p>Start WireGuard and verify connection:</p>
+                <pre class="config-snippet">sudo wg-quick up wg0
+sudo wg</pre>
+                <img src="sudowgc.png" alt="Linux console screenshot" class="console-img" />
+                <p>A successful connection can be confirmed by the handshake information:</p>
+                <pre class="config-snippet">latest handshake: 9 seconds ago
+transfer: 92 B received, 180 B sent</pre>
+                <p>And finally, by a successful ping between the machines:</p>
+
+                <video class="demo-video" controls>
+                    <source src="1to1.mp4" type="video/mp4">
+                </video>
+            </section>
+
+            <section id="confignto1" class="page card">
+                <h2>WireGuard configuration N:1</h2>
+                <p>The N:1 configuration is similar to the 1:1 setup. On the server, an additional <code>[Peer]</code> entry must be added to <code>wg0.conf</code> for every additional client:</p>
+                <img src="wgs0nto1.png" alt="Linux console screenshot" class="console-img" />
+                <p>
+                    The second client in this setup was a Windows machine hosting the virtual machines. WireGuard for Windows was downloaded from the official website <a href="https://www.wireguard.com/install/" target="_blank" >Wireguard Installation</a>. The configuration is equivalent to that of Linux. The Windows configuration file looks as follows:
+                </p>
+                <img src="wgwindows.png" alt="Windows WG" class="console-img" />
+                <p>Handshake confirmation from all nodes:</p>
+                <img src="wgshandshake.png" alt="Linux Server Handshake" class="console-img" />
+                <img src="wgchandshake.png" alt="Linux Client Handshake" class="console-img" />
+                <img src="wgwinhandshake.png" alt="Windows Client Handshake" class="console-img" />
+                <p>Pinging both Linux machines from Windows:</p>
+                <img src="winping.png" alt="Windows Client Ping" class="console-img" />
+            </section>
+
+            <section id="pki" class="page card">
+                <h2>PKI in WireGuard</h2>
+                <p>
+                    WireGuard does not include a built‑in Public Key Infrastructure (PKI) system such as certificate authorities or identity verification mechanisms, unlike protocols such as IPsec or OpenVPN. However, PKI can still play an important role when deploying WireGuard in larger environments.
+                </p>
+                <p>
+                    PKI can be used to manage WireGuard keys, provide user authentication workflows, and maintain revocation lists. In large organizations, this significantly improves scalability and helps administrators maintain control over which keys belong to which users. PKI can also automate the provisioning of client configurations, simplifying onboarding and rotation of WireGuard key pairs.
+                </p>
+                <p>
+                    In this project, PKI integration is considered as an optional extension that enhances WireGuard’s otherwise minimalistic key model by incorporating structured identity management and improved lifecycle control.
+                </p>
+            </section>
+
+            <section id="vpns" class="page card">
+                <h2>Comparison of selected VPNs</h2>
+                <table class="comparison-table">
+                    <thead>
+                        <tr>
+                            <th>Feature</th>
+                            <th>WireGuard</th>
+                            <th>OpenVPN</th>
+                            <th>IPsec</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>Performance</td>
+                            <td>High</td>
+                            <td>Medium</td>
+                            <td>Medium</td>
+                        </tr>
+                        <tr>
+                            <td>Configuration</td>
+                            <td>Simple</td>
+                            <td>Complex</td>
+                            <td>Complex</td>
+                        </tr>
+                        <tr>
+                            <td>Codebase size</td>
+                            <td>Small</td>
+                            <td>Large</td>
+                            <td>Large</td>
+                        </tr>
+                    </tbody>
+                </table>
+
+            </section>
+
+            <section id="state" class="page card">
+                <h2>State of the Art</h2>
+                <p>
+                    WireGuard is steadily gaining traction in the IT community due to its clean architecture, modern cryptography, and kernel‑level performance. Compared to older VPN technologies such as OpenVPN and IPsec, it offers a simpler configuration model and reduced attack surface. However, large‑scale deployments often rely on external tools to supplement identity and configuration management.
+                </p>
+            </section>
+
+            <section id="opinion" class="page card">
+                <h2>Own Opinion & Contribution</h2>
+                <p>
+                    WireGuard represents a highly efficient and elegant approach to virtual private networking. Its small codebase and strong cryptographic foundations make it an attractive option for both research and production environments. My main contribution to this project was creating a clear and reproducible WireGuard test environment covering the key scenarios: 1:1, N:1, and the use of PKI for identity management. I configured Linux and Windows clients, validated connectivity, and documented each step so the setup can be easily replicated.
+                </p>
+                </section>
+            <section id="conclusion" class="page card">
+                <h2>Conclusion</h2>
+                <p>
+                    WireGuard proves to be a powerful yet simple VPN technology, offering excellent performance and minimal configuration overhead. By implementing several VPN topologies and exploring PKI-based identity handling, this project demonstrates that WireGuard is well-suited for both small-scale deployments and more structured environments. Its clean design and reliable operation make it a strong candidate for modern secure communication systems.
+                </p>
+            </section>
+
+            <section id="references" class="page card">
+                <h2>References</h2>
+                <li>
+                    <a href="https://www.wireguard.com/" target="_blank" >WireGuard Official Website</a>
+                </li>
+                <li>
+                    <a href="https://www.wireguard.com/install/" target="_blank">WireGuard Installation Guide</a>
+                </li>
+                <li>
+                    <a href="https://www.wireguard.com/papers/wireguard.pdf" target="_blank" >WireGuard Whitepaper (PDF)</a>
+                </li>
+                <li>
+                    <a href="https://www.comparitech.com/blog/vpn-privacy/openvpn-vs-wireguard/" target="_blank" >WireGuard vs OpenVPN Comparison</a>
+                </li>
+                <li>
+                    <a href="https://tailscale.com/compare/ipsec" target="_blank">•	WireGuard vs IPsec –  Tailscale</a>
+                </li>
+                </ul>
+            </section>
+        </main>
+    </div>
+    <script>
+        document.documentElement.style.scrollBehavior = "smooth";
+        const navLinks = document.querySelectorAll('.side-nav .nav-link');
+        const sections = Array.from(document.querySelectorAll('.page'));
+        function setActiveLink() {
+            let current = sections[0];
+            for (const section of sections) {
+                const rect = section.getBoundingClientRect();
+                if (rect.top <= 80) current = section;
+            }
+            navLinks.forEach(link => {
+                link.classList.toggle('active', link.getAttribute('href') === '#' + current.id);
+            });
+        }
+        window.addEventListener('scroll', setActiveLink);
+        navLinks.forEach(link => {
+            link.addEventListener('click', function () {
+                setTimeout(setActiveLink, 300);
+            });
+        });
+        setActiveLink();
+    </script>
+</body>
+</html>
